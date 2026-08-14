@@ -1,4 +1,18 @@
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: event_platform_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   mysql:
     image: mysql:8.0
     container_name: event_platform_mysql
@@ -40,5 +54,51 @@ services:
       mysql:
         condition: service_healthy
 
+  backend:
+    build: ./backend
+    container_name: event_platform_backend
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: mysql://event_platform:event_platform@mysql:3306/event_platform
+      KEYCLOAK_ISSUER: http://127.0.0.1:8080/realms/event-platform
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/event-platform/protocol/openid-connect/certs
+      TICKETMASTER_API_KEY: ${TICKETMASTER_API_KEY:-}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_IMAGE_BASE_URL: ${TMDB_IMAGE_BASE_URL:-https://image.tmdb.org/t/p/w500}
+      EXTERNAL_API_TIMEOUT_MS: ${EXTERNAL_API_TIMEOUT_MS:-8000}
+      REDIS_URL: redis://redis:6379
+      EVENT_CACHE_TTL_SECONDS: ${EVENT_CACHE_TTL_SECONDS:-300}
+      TICKET_SECRET: ${TICKET_SECRET:-dev-ticket-secret-change-me}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+    depends_on:
+      mysql:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: event_platform_frontend
+    restart: unless-stopped
+    environment:
+      VITE_KEYCLOAK_URL: http://127.0.0.1:8080
+      VITE_KEYCLOAK_REALM: event-platform
+      VITE_KEYCLOAK_CLIENT_ID: event-platform-frontend
+      VITE_API_URL: http://127.0.0.1:3000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - backend
+
 volumes:
   mysql_data:
+  redis_data:

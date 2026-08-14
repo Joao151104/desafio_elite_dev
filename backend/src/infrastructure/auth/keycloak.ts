@@ -1,10 +1,13 @@
 import jwksClient from "jwks-rsa";
 import jwt, { JwtHeader, SigningKeyCallback } from "jsonwebtoken";
 
+// issuer é a URL vista pelo navegador (vai no "iss" do token);
+// jwksUri é a URL vista de dentro do container, pra buscar as chaves públicas
 const issuer = process.env.KEYCLOAK_ISSUER as string;
+const jwksUri = process.env.KEYCLOAK_JWKS_URI as string;
 
 const client = jwksClient({
-  jwksUri: `${issuer}/protocol/openid-connect/certs`,
+  jwksUri,
   cache: true,
   rateLimit: true,
 });
@@ -22,6 +25,7 @@ function getSigningKey(header: JwtHeader, callback: SigningKeyCallback): void {
 export interface KeycloakTokenPayload {
   sub: string;
   email?: string;
+  name?: string;
   preferred_username?: string;
   realm_access?: { roles: string[] };
 }

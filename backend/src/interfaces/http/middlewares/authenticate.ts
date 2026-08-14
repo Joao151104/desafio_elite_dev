@@ -1,7 +1,11 @@
 import { NextFunction, Request, Response } from "express";
+import { randomUUID } from "crypto";
 import { verifyKeycloakToken } from "../../../infrastructure/auth/keycloak";
+import { prisma } from "../../../infrastructure/prisma/client";
+import { UserRole } from "@prisma/client";
 
 export interface AuthenticatedUser {
+  id: string;
   keycloakId: string;
   email?: string;
   roles: string[];
@@ -15,6 +19,11 @@ declare global {
   }
 }
 
+function resolveRole(roles: string[]): UserRole {
+  const order: UserRole[] = ["ORGANIZER", "CUSTOMER", "GATE"];
+  return order.find((role) => roles.includes(role)) ?? "CUSTOMER";
+}
+
 export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
@@ -24,13 +33,40 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 
   try {
     const payload = await verifyKeycloakToken(header.slice("Bearer ".length));
+    const roles = payload.realm_access?.roles ?? [];
+    const email = payload.email ?? `${payload.sub}@unknown.local`;
+    const name = payload.name ?? email;
+    const role = resolveRole(roles);
+
+    // Reconcilia por e-mail primeiro: dados semeados (seed.ts) podem ter criado o User
+    // com um keycloakId provisório, diferente do "sub" real emitido pelo Keycloak no login.
+    const existingByEmail = await prisma.user.findUnique({ where: { email } });
+    const dbUser = existingByEmail
+      ? await prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: { keycloakId: payload.sub, name, role },
+        })
+      : await prisma.user.upsert({
+          where: { keycloakId: payload.sub },
+          update: { email, name, role },
+          create: {
+            id: randomUUID(),
+            keycloakId: payload.sub,
+            email,
+            name,
+            role,
+          },
+        });
+
     req.user = {
+      id: dbUser.id,
       keycloakId: payload.sub,
       email: payload.email,
-      roles: payload.realm_access?.roles ?? [],
+      roles,
     };
     next();
-  } catch {
+  } catch (err) {
+    console.error("Falha na autenticação:", err);
     res.status(401).json({ error: "Token inválido" });
   }
 }

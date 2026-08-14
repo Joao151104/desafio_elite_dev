@@ -140,6 +140,9 @@ CREATE TABLE events (
         external_id
     ),
 
+    -- busca por titulo/descricao via MATCH ... AGAINST (usa o indice, nao faz table scan)
+    FULLTEXT INDEX ftx_events_title_description (title, description),
+
     CONSTRAINT fk_events_organizer
         FOREIGN KEY (organizer_id)
         REFERENCES users(id)

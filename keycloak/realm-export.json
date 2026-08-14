@@ -10,6 +10,48 @@
       { "name": "GATE" }
     ]
   },
+  "users": [
+    {
+      "username": "organizer@example.com",
+      "email": "organizer@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Organizadora",
+      "credentials": [{ "type": "password", "value": "changeme123", "temporary": false }],
+      "realmRoles": ["ORGANIZER"]
+    },
+    {
+      "username": "customer1@example.com",
+      "email": "customer1@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Carlos",
+      "lastName": "Cliente",
+      "credentials": [{ "type": "password", "value": "changeme123", "temporary": false }],
+      "realmRoles": ["CUSTOMER"]
+    },
+    {
+      "username": "customer2@example.com",
+      "email": "customer2@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Beatriz",
+      "lastName": "Cliente",
+      "credentials": [{ "type": "password", "value": "changeme123", "temporary": false }],
+      "realmRoles": ["CUSTOMER"]
+    },
+    {
+      "username": "gate@example.com",
+      "email": "gate@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gil",
+      "lastName": "Portaria",
+      "credentials": [{ "type": "password", "value": "changeme123", "temporary": false }],
+      "realmRoles": ["GATE"]
+    }
+  ],
   "clients": [
     {
       "clientId": "event-platform-backend",
