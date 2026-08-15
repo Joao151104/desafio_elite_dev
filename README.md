@@ -6,8 +6,8 @@ Deploy: https://ec2-3-142-150-55.us-east-2.compute.amazonaws.com
 
 ## Stack
 
-- **Backend**: Node.js + Express + TypeScript, Prisma + MySQL, Redis (cache), Keycloak (auth).
-- **Frontend**: React + Vite + TypeScript, React Router, TanStack Query, Tailwind.
+- **Backend**: Node.js + Express, Prisma + MySQL, Redis (cache), Keycloak (auth).
+- **Frontend**: React.
 - **Infra**: Docker Compose (MySQL, Redis, Keycloak, backend, frontend, nginx).
 
 ## Papéis
@@ -31,6 +31,8 @@ Pré-requisito: Docker + Docker Compose. Nada mais precisa estar instalado.
      -subj "/CN=event-platform-dev" \
      -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
    ```
+
+   Depois de copiar, abra o `.env` e preencha `TMDB_API_KEY` com uma chave gratuita do [TMDb](https://developer.themoviedb.org/docs) — sem ela, a importação automática de dados de filme ao criar uma sessão de cinema fica desativada (o resto da aplicação funciona normalmente). Ajuste também `PUBLIC_DOMAIN` se for acessar por outro host além de `localhost` (veja mais abaixo), e os demais parâmetros (`COOKIE_SECURE`, `EVENT_CACHE_TTL_SECONDS`, `TICKET_SECRET`, etc.) — os valores padrão já funcionam para rodar localmente.
 
 2. Suba tudo:
    ```bash

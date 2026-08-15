@@ -159,7 +159,7 @@ async function main() {
     },
   });
 
-  await prisma.ticketType.create({
+  const standupTicket = await prisma.ticketType.create({
     data: {
       id: randomUUID(),
       eventId: standupShow.id,
@@ -169,6 +169,20 @@ async function main() {
       availableQuantity: 20,
     },
   });
+
+  await Promise.all(
+    seats.map((seat) =>
+      prisma.eventSeat.create({
+        data: {
+          id: randomUUID(),
+          eventId: standupShow.id,
+          seatId: seat.id,
+          ticketTypeId: standupTicket.id,
+          status: "AVAILABLE",
+        },
+      })
+    )
+  );
 
   await prisma.ticketType.create({
     data: {

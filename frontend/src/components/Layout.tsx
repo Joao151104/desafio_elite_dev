@@ -81,10 +81,6 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
-
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-sm text-slate-400">
-        EventPlatform &copy; {new Date().getFullYear()} — desafio elite dev
-      </footer>
     </div>
   );
 }
