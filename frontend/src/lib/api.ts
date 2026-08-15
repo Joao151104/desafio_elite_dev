@@ -14,7 +14,9 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error?.response?.status === 401 && onUnauthorized) {
+    const url = error?.config?.url ?? "";
+    const isAuthCheck = url.includes("/auth/refresh") || url.includes("/auth/login");
+    if (error?.response?.status === 401 && onUnauthorized && !isAuthCheck) {
       onUnauthorized();
     }
     return Promise.reject(error);
