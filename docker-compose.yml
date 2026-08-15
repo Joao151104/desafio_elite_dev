@@ -61,11 +61,14 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: mysql://event_platform:event_platform@mysql:3306/event_platform
-      KEYCLOAK_ISSUER: ${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:8080/realms/event-platform
+      # Precisa bater com o iss real emitido pelo Keycloak: como o backend fala com o Keycloak
+      # pela rede interna do docker (KEYCLOAK_TOKEN_URL), o token traz iss=http://keycloak:8080/...,
+      # não o host/scheme público.
+      KEYCLOAK_ISSUER: http://keycloak:8080/realms/event-platform
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/event-platform/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/event-platform/protocol/openid-connect/token
       KEYCLOAK_CLIENT_ID: event-platform-frontend
-      FRONTEND_URL: ${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:5173
+      FRONTEND_URL: ${APP_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:5173
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_IMAGE_BASE_URL: ${TMDB_IMAGE_BASE_URL:-https://image.tmdb.org/t/p/w500}
@@ -73,11 +76,14 @@ services:
       REDIS_URL: redis://redis:6379
       EVENT_CACHE_TTL_SECONDS: ${EVENT_CACHE_TTL_SECONDS:-60}
       TICKET_SECRET: ${TICKET_SECRET:-dev-ticket-secret-change-me}
+      TLS_CERT_PATH: /certs/dev-cert.pem
+      TLS_KEY_PATH: /certs/dev-key.pem
     ports:
       - "3000:3000"
     volumes:
       - ./backend/src:/app/src
       - ./backend/prisma:/app/prisma
+      - ./certs:/certs:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -91,11 +97,14 @@ services:
     container_name: event_platform_frontend
     restart: unless-stopped
     environment:
-      VITE_API_URL: ${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:3000
+      VITE_API_URL: ${APP_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:3000
+      TLS_CERT_PATH: /certs/dev-cert.pem
+      TLS_KEY_PATH: /certs/dev-key.pem
     ports:
       - "5173:5173"
     volumes:
       - ./frontend/src:/app/src
+      - ./certs:/certs:ro
     depends_on:
       - backend
 

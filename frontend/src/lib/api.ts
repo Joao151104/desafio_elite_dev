@@ -11,11 +11,28 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
+let refreshPromise: Promise<unknown> | null = null;
+
 api.interceptors.response.use(
   (res) => res,
-  (error) => {
-    const url = error?.config?.url ?? "";
+  async (error) => {
+    const config = error?.config ?? {};
+    const url = config.url ?? "";
     const isAuthCheck = url.includes("/auth/refresh") || url.includes("/auth/login");
+
+    if (error?.response?.status === 401 && !isAuthCheck && !config._retried) {
+      config._retried = true;
+      try {
+        refreshPromise ??= api.post("/auth/refresh").finally(() => {
+          refreshPromise = null;
+        });
+        await refreshPromise;
+        return api(config);
+      } catch {
+        // fall through to unauthorized handling below
+      }
+    }
+
     if (error?.response?.status === 401 && onUnauthorized && !isAuthCheck) {
       onUnauthorized();
     }

@@ -16,7 +16,10 @@ const REFRESH_COOKIE = "refresh_token";
 const baseCookieOptions = {
   httpOnly: true,
   secure: env.cookieSecure,
-  sameSite: "lax" as const,
+  // Front e back rodam em portas diferentes (origens distintas), então o cookie
+  // precisa de SameSite=None para ser enviado em requisições cross-site — o que
+  // por sua vez exige secure:true (HTTPS). Sem HTTPS, cai de volta para Lax.
+  sameSite: (env.cookieSecure ? "none" : "lax") as "none" | "lax",
   path: "/",
 };
 

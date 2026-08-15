@@ -1,4 +1,7 @@
 import "dotenv/config";
+import fs from "fs";
+import https from "https";
+import http from "http";
 import { createServer } from "./interfaces/http/server";
 
 // Rede de segurança: uma promise rejeitada fora do ciclo request/response do Express
@@ -10,6 +13,15 @@ process.on("unhandledRejection", (reason) => {
 const app = createServer();
 const port = process.env.PORT || 3000;
 
-app.listen(port, () => {
-  console.log(`backend rodando em http://localhost:${port}`);
+const certPath = process.env.TLS_CERT_PATH;
+const keyPath = process.env.TLS_KEY_PATH;
+
+const server =
+  certPath && keyPath && fs.existsSync(certPath) && fs.existsSync(keyPath)
+    ? https.createServer({ cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) }, app)
+    : http.createServer(app);
+
+server.listen(port, () => {
+  const scheme = server instanceof https.Server ? "https" : "http";
+  console.log(`backend rodando em ${scheme}://localhost:${port}`);
 });
