@@ -129,6 +129,12 @@ DATABASE_URL="mysql://event_platform:event_platform@localhost:3306/event_platfor
   Se algum dia isso for pra um domínio próprio, dá pra voltar pro Caddy (ou Certbot + nginx) e ter HTTPS sem aviso nenhum — a limitação real não era técnica, era só não ter um domínio que o Let's Encrypt aceite.
 - **Cookies de sessão**: `httpOnly` sempre; `sameSite`/`secure` dependem de `COOKIE_SECURE` no `.env` — pense duas vezes antes de mudar isso, é fácil quebrar login silenciosamente (o sintoma é sempre o mesmo: login "funciona" mas a próxima chamada autenticada dá 401).
 
+## Limitações conhecidas
+
+- **Certificado do deploy é autoassinado.** O HTTPS em produção não tem certificado confiável (ver aviso no topo deste README e a seção "Por que HTTPS ficou desse jeito" acima) — o navegador mostra um aviso de segurança na primeira visita, que precisa ser aceito manualmente. Não é um bug, é uma limitação de infra sem domínio próprio.
+- **Cobertura de teste é parcial.** O backend tem testes unitários e de integração cobrindo os pontos mais críticos e menos óbvios (concorrência na reserva, expiração de hold, código de ingresso não forjável, validação de datas). O frontend não tem nenhum teste automatizado ainda.
+- **Mapa de assentos não é 100% instantâneo entre usuários.** A tela re-busca o mapa a cada 5s (polling) enquanto está aberta, então uma mudança feita por outra pessoa pode levar até esse tempo pra aparecer — não é um WebSocket com atualização imediata. Ver decisão em "Frontend" acima.
+
 ## Estrutura
 
 ```

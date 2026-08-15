@@ -45,11 +45,29 @@ export function EventDetailPage() {
     queryKey: ["event-seats", id],
     queryFn: () => fetchEventSeats(id!),
     enabled: !!id && isSeated,
+    refetchInterval: !!id && isSeated ? 5000 : false,
   });
 
   const [selectedSeats, setSelectedSeats] = useState<Map<string, Seat>>(new Map());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [reserveError, setReserveError] = useState("");
+
+  useEffect(() => {
+    if (!isSeated || !seatsQuery.data || selectedSeats.size === 0) return;
+    const byId = new Map(seatsQuery.data.map((s) => [s.eventSeatId, s]));
+    let changed = false;
+    const next = new Map(selectedSeats);
+    for (const seatId of selectedSeats.keys()) {
+      if (byId.get(seatId)?.status !== "AVAILABLE") {
+        next.delete(seatId);
+        changed = true;
+      }
+    }
+    if (changed) {
+      setSelectedSeats(next);
+      setReserveError("Um dos assentos selecionados acabou de ser reservado por outra pessoa e foi removido da sua seleção.");
+    }
+  }, [seatsQuery.data, isSeated, selectedSeats]);
 
   // Após redirecionar pro login (usuário não autenticado tentando reservar), restaura a
   // seleção guardada assim que os dados do evento voltarem, validando contra o que ainda
