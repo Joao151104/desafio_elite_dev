@@ -68,8 +68,8 @@ services:
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/event-platform/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/event-platform/protocol/openid-connect/token
       KEYCLOAK_CLIENT_ID: event-platform-frontend
-      # A partir daqui tudo passa pelo Caddy (mesma origem), então basta o domínio público, sem porta.
-      FRONTEND_URL: https://${PUBLIC_DOMAIN}
+      # A partir daqui tudo passa pelo nginx na raiz (mesma origem, HTTP puro), sem porta.
+      FRONTEND_URL: http://${PUBLIC_DOMAIN}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_IMAGE_BASE_URL: ${TMDB_IMAGE_BASE_URL:-https://image.tmdb.org/t/p/w500}
@@ -95,7 +95,7 @@ services:
     container_name: event_platform_frontend
     restart: unless-stopped
     environment:
-      # Relativo: o browser chama /api no mesmo domínio/porta 443 do Caddy, que repassa pro backend.
+      # Relativo: o browser chama /api no mesmo domínio/porta 80 do nginx, que repassa pro backend.
       VITE_API_URL: /api
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
     ports:
@@ -105,19 +105,14 @@ services:
     depends_on:
       - backend
 
-  caddy:
-    image: caddy:2-alpine
-    container_name: event_platform_caddy
+  nginx:
+    image: nginx:alpine
+    container_name: event_platform_nginx
     restart: unless-stopped
-    environment:
-      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
     ports:
       - "80:80"
-      - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - backend
       - frontend
@@ -125,5 +120,3 @@ services:
 volumes:
   mysql_data:
   redis_data:
-  caddy_data:
-  caddy_config:

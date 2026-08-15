@@ -18,8 +18,8 @@ export default defineConfig({
   server: {
     host: true,
     https,
-    // Requisições chegam via Caddy com o Host do domínio público, não localhost:5173.
+    // Requisições chegam via nginx com o Host do domínio público, não localhost:5173.
     allowedHosts: publicDomain ? [publicDomain] : undefined,
-    hmr: publicDomain ? { host: publicDomain, clientPort: 443 } : undefined,
+    hmr: publicDomain ? { host: publicDomain, clientPort: 80 } : undefined,
   },
 })
