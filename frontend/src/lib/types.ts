@@ -1,5 +1,3 @@
-export type EventSource = "INTERNAL" | "TICKETMASTER" | "TMDB";
-
 export interface Venue {
   id?: string;
   name: string;
@@ -9,7 +7,6 @@ export interface Venue {
 
 export interface EventSummary {
   id: string;
-  source: EventSource;
   title: string;
   description?: string;
   posterUrl?: string;
@@ -20,7 +17,6 @@ export interface EventSummary {
   priceMin?: number;
   priceMax?: number;
   currency?: string;
-  externalUrl?: string;
 }
 
 export interface TicketType {
@@ -82,11 +78,12 @@ export interface Payment {
 
 export interface Ticket {
   id: string;
+  reservationId: string;
   code: string;
   status: "VALID" | "USED" | "CANCELLED";
   checkedInAt?: string | null;
   qrDataUrl: string;
-  event: { id: string; title: string; startsAt: string; [key: string]: unknown };
+  event: { id: string; title: string; startsAt: string; posterUrl?: string; [key: string]: unknown };
   ticketType: { name: string; price: number; [key: string]: unknown };
   eventSeat: { seat: { label: string; rowLabel: string; seatNumber: number } } | null;
 }
@@ -97,9 +94,19 @@ export interface PaymentResponse {
   tickets: Ticket[];
 }
 
+export type CheckinOutcome = "VALID" | "ALREADY_USED" | "INVALID" | "WRONG_EVENT";
+
+export interface CheckinTicketInfo {
+  id: string;
+  status: string;
+  eventTitle: string;
+  ticketTypeName: string;
+  seatLabel: string | null;
+}
+
 export interface CheckinResult {
-  result: "VALID" | "ALREADY_USED" | "INVALID" | "WRONG_EVENT";
-  ticket?: Ticket;
+  result: CheckinOutcome;
+  ticket?: CheckinTicketInfo;
 }
 
 export type OrganizerEvent = EventDetail;

@@ -1,10 +1,10 @@
 # Plataforma de Ingressos
 
-Plataforma completa de venda de ingressos (estilo Ticketmaster/Sympla): navegação e busca de eventos (internos + Ticketmaster/TMDb ao vivo), criação e gestão de eventos pelo organizador, reserva com mapa de assentos (eventos com lugar marcado) ou por quantidade (pista/admissão geral), pagamento simulado, "Meus ingressos" com QR Code, compartilhamento de ingresso via link, e portaria com validação por câmera ou digitação manual.
+Plataforma completa de venda de ingressos (estilo Sympla): navegação e busca de eventos, criação e gestão de eventos pelo organizador (incluindo sessões de cinema com dados do filme importados do TMDb), reserva com mapa de assentos (eventos com lugar marcado) ou por quantidade (pista/admissão geral), pagamento simulado, "Meus ingressos" com QR Code, compartilhamento de ingresso via link, e portaria com validação por câmera ou digitação manual.
 
 ## Stack
 
-- **Backend**: Node.js + Express + TypeScript, Prisma ORM + MySQL, Redis (cache), autenticação via Keycloak (JWT/JWKS).
+- **Backend**: Node.js + Express + TypeScript, Prisma ORM + MySQL, Redis (cache da listagem/busca de eventos), autenticação via Keycloak (JWT/JWKS).
 - **Frontend**: React + Vite + TypeScript, React Router, TanStack Query, Tailwind CSS, `html5-qrcode` (leitura de QR pela câmera), `qrcode` (geração de QR no backend).
 - **Infra**: Docker Compose orquestrando MySQL, Redis, Keycloak, backend e frontend.
 
@@ -27,7 +27,7 @@ Plataforma completa de venda de ingressos (estilo Ticketmaster/Sympla): navegaç
    cp backend/.env.example backend/.env
    cp frontend/.env.example frontend/.env
    ```
-   As chaves `TICKETMASTER_API_KEY` e `TMDB_API_KEY` são **opcionais**: sem elas, `/events` funciona normalmente mostrando só os eventos internos (o backend degrada com segurança, veja "Limitações conhecidas"). Se quiser ver eventos externos ao vivo, gere chaves grátis em [developer.ticketmaster.com](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2) e [developer.themoviedb.org](https://developer.themoviedb.org/docs) e preencha `backend/.env`.
+   A chave `TMDB_API_KEY` é **opcional**: sem ela, tudo funciona normalmente exceto a busca de filmes ao criar uma sessão de cinema (o organizador preenche título/pôster manualmente nesse caso). Se quiser usá-la, gere uma chave grátis em [developer.themoviedb.org](https://developer.themoviedb.org/docs) e preencha `backend/.env`.
 
 2. Suba tudo:
    ```bash
@@ -64,7 +64,7 @@ Plataforma completa de venda de ingressos (estilo Ticketmaster/Sympla): navegaç
 
 ## Variáveis de ambiente
 
-- Raiz `.env` / `backend/.env`: `DATABASE_URL` (string de conexão MySQL), `KEYCLOAK_ISSUER`/`KEYCLOAK_JWKS_URI`, `REDIS_URL`, `TICKET_SECRET` (segredo HMAC usado para assinar o código do ingresso — troque em produção), chaves opcionais da Ticketmaster/TMDb.
+- Raiz `.env` / `backend/.env`: `DATABASE_URL` (string de conexão MySQL), `KEYCLOAK_ISSUER`/`KEYCLOAK_JWKS_URI`, `TICKET_SECRET` (segredo HMAC usado para assinar o código do ingresso — troque em produção), chave opcional do TMDb.
 - `frontend/.env`: `VITE_API_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, `VITE_KEYCLOAK_CLIENT_ID`.
 - Os valores padrão em `docker-compose.yml` já apontam os serviços uns para os outros pela rede interna do Compose; normalmente não é preciso editar nada para rodar localmente.
 
@@ -76,18 +76,9 @@ Plataforma completa de venda de ingressos (estilo Ticketmaster/Sympla): navegaç
 - **Pagamento simulado**: `POST /reservations/:id/payment` aprova por padrão; recusa se o número do cartão terminar em `0000` (ou via `{"simulate":"approve"|"decline"}` no corpo, usado pela UI como atalho de teste). Nenhuma transação financeira real ocorre.
 - **Compartilhamento de ingresso**: gera um token aleatório (nunca o código de check-in) associado ao ingresso; a página pública `/shared/:token` mostra dados básicos e não permite novo check-in por essa via.
 - **Busca de eventos sem table scan**: `GET /events` e `/events/search` (mesma implementação por baixo, a segunda só exige `q`) usam um índice `FULLTEXT` do MySQL sobre `title`+`description` (`ftx_events_title_description`). A busca roda em modo booleano com prefixo por palavra (`+termo*`), então tolera digitação parcial (ex.: "roc" encontra "Rock", "comedi" encontra "comediantes") sem varrer a tabela inteira — confirmado com `EXPLAIN` (`type: fulltext`, `key: ftx_events_title_description`). O filtro `city` continua sendo aplicado sobre `venue.name`/`venue.address`. Sem `keyword`, a listagem cai para uma consulta simples filtrada por `status = PUBLISHED`.
-- **Importação de filme do TMDb**: o TMDb é usado só pelo organizador (`GET /organizer/movies/search`) para importar título/sinopse/pôster ao criar uma sessão de cinema — o evento criado é sempre interno e vendido por esta plataforma. Não existe mais um card "TMDB" não-comprável na listagem pública.
+- **Importação de filme do TMDb**: o TMDb é usado só pelo organizador (`GET /organizer/movies/search`) para importar título/sinopse/pôster ao criar uma sessão de cinema.
+- **Cache da listagem de eventos**: `GET /events`/`/events/search` ficam em cache no Redis por `EVENT_CACHE_TTL_SECONDS` (60s por padrão), por combinação de `keyword`+`city` (`CachedEventRepository`). É invalidado imediatamente ao publicar, editar ou cancelar um evento — não depende só do TTL. Fail-open: se o Redis cair, cai direto pra consulta no MySQL sem quebrar a request.
 
-## Limitações conhecidas
-
-- **Deploy público**: não foi feito deploy em nuvem (Vercel/Railway/etc.) — o foco foi um ambiente Docker Compose local robusto e fácil de rodar. Ver seção "Como rodar".
-- **Provisionamento de usuário no primeiro login**: o backend cria/atualiza o `User` local a partir do token do Keycloak no primeiro request autenticado, reconciliando por e-mail (o `keycloakId` semeado no banco é provisório e é corrigido automaticamente no primeiro login real). Isso significa que login funciona mesmo se o Keycloak for reimportado ou os IDs internos mudarem entre ambientes.
-- **Ticketmaster**: sem `TICKETMASTER_API_KEY`, o endpoint `/events` funciona normalmente e mostra apenas eventos internos (a chamada externa falha silenciosamente e é registrada no log do backend). Eventos `source: "TICKETMASTER"` não são reserváveis nesta plataforma — aparecem só como descoberta, com link para o site oficial.
-- **Busca full-text**: por ser MySQL InnoDB `FULLTEXT` em modo booleano, palavras com menos de 3 caracteres não geram termo de busca (limitação do `innodb_ft_min_token_size` padrão) e a relevância é a do próprio MySQL (não é um "fuzzy match" tolerante a qualquer erro de digitação, é prefixo por palavra).
-- **Migrações do banco**: usamos `prisma db push` (schema é aplicado diretamente) em vez de um histórico de migrations versionado — adequado para o escopo do desafio.
-- **Mapa de assentos**: layout é uma grade simples linha×coluna (não representa a geometria real de uma sala), suficiente para demonstrar seleção múltipla e o hold sem venda duplicada.
-- **Leitura de QR pela câmera**: depende de permissão de câmera do navegador (exige HTTPS ou `localhost`); a digitação manual do código está sempre disponível como alternativa, conforme exigido.
-- **E-mail/nota fiscal/recuperação de senha**: propositalmente fora de escopo, conforme o enunciado do desafio.
 
 ## Estrutura do repositório
 

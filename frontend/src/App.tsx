@@ -6,6 +6,7 @@ import { EventsListPage } from "./pages/EventsListPage";
 import { EventDetailPage } from "./pages/EventDetailPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
 import { MyTicketsPage } from "./pages/MyTicketsPage";
+import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { SharedTicketPage } from "./pages/SharedTicketPage";
 import { GatePage } from "./pages/GatePage";
 import { OrganizerEventsPage } from "./pages/OrganizerEventsPage";
@@ -35,6 +36,14 @@ function App() {
             element={
               <RequireRole role="CUSTOMER">
                 <MyTicketsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/my-tickets/:id"
+            element={
+              <RequireRole role="CUSTOMER">
+                <TicketDetailPage />
               </RequireRole>
             }
           />

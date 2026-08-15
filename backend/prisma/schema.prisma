@@ -28,7 +28,6 @@ enum EventType {
 
 enum EventExternalSource {
   TMDB
-  TICKETMASTER
   OTHER
 }
 
@@ -188,7 +187,7 @@ model EventSeat {
   event            Event              @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   seat             Seat               @relation(fields: [seatId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   ticketType       TicketType?        @relation(fields: [ticketTypeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  reservationSeat  ReservationSeat?
+  reservationSeats ReservationSeat[]
   ticket           Ticket?
 
   @@unique([eventId, seatId], map: "uk_event_seat")
@@ -245,7 +244,11 @@ model ReservationItem {
 model ReservationSeat {
   id             String   @id @db.Char(36)
   reservationId  String   @map("reservation_id") @db.Char(36)
-  eventSeatId    String   @unique @map("event_seat_id") @db.Char(36)
+  // Não é @unique: um EventSeat pode passar por várias reservas ao longo do tempo
+  // (hold expirado, reserva cancelada...) e cada tentativa fica com seu próprio registro
+  // histórico aqui. Quem garante que não é vendido duas vezes AO MESMO TEMPO é o
+  // UPDATE atômico em EventSeat.status (ver CreateReservation), não esta tabela.
+  eventSeatId    String   @map("event_seat_id") @db.Char(36)
   price          Decimal  @db.Decimal(10, 2)
   createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
@@ -253,6 +256,7 @@ model ReservationSeat {
   eventSeat   EventSeat   @relation(fields: [eventSeatId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([reservationId], map: "idx_reservation_seats_reservation")
+  @@index([eventSeatId], map: "idx_reservation_seats_event_seat")
   @@map("reservation_seats")
 }
 

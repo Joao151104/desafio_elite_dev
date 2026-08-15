@@ -12,7 +12,7 @@ export class ListMyTickets {
         ticketType: true,
         eventSeat: { include: { seat: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { event: { startsAt: "asc" } },
     });
 
     return Promise.all(

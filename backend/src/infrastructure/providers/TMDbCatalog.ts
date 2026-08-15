@@ -21,11 +21,10 @@ interface TMDbSearchResponse {
   results?: TMDbMovie[];
 }
 
-/**
- * Catálogo do TMDb usado pelo organizador para importar dados de um filme
- * (título/sinopse/pôster) ao criar uma sessão de cinema. Não expõe eventos
- * públicos — o ingresso é sempre vendido pela nossa plataforma.
- */
+
+ // Catálogo do TMDb usado pelo organizador para importar dados de um filme
+ // (título/sinopse/pôster) ao criar uma sessão de cinema.
+
 export class TMDbCatalog {
   async search(query: string): Promise<TMDbMovieSummary[]> {
     if (!env.tmdbApiKey) {

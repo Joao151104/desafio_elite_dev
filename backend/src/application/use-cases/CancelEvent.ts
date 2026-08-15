@@ -1,15 +1,20 @@
 import { PrismaClient } from "@prisma/client";
+import type Redis from "ioredis";
 import { HttpError } from "../../interfaces/http/errors";
+import { invalidateEventSearchCache } from "../../infrastructure/repositories/CachedEventRepository";
 
 export class CancelEvent {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly redis: Redis | null
+  ) {}
 
   async execute(eventId: string, organizerId: string) {
     const event = await this.prisma.event.findUnique({ where: { id: eventId } });
     if (!event) throw new HttpError(404, "Evento não encontrado");
     if (event.organizerId !== organizerId) throw new HttpError(403, "Acesso negado");
 
-    return this.prisma.$transaction(async (tx) => {
+    const cancelled = await this.prisma.$transaction(async (tx) => {
       const reservations = await tx.reservation.findMany({
         where: { eventId, status: { in: ["PENDING", "CONFIRMED"] } },
         include: { items: true, seats: true },
@@ -40,5 +45,8 @@ export class CancelEvent {
 
       return tx.event.update({ where: { id: eventId }, data: { status: "CANCELLED" } });
     });
+
+    await invalidateEventSearchCache(this.redis);
+    return cancelled;
   }
 }

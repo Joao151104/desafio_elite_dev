@@ -2,30 +2,14 @@ import axios from "axios";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
 });
 
-let accessToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
-
-export function setAuthToken(token: string | null) {
-  accessToken = token;
-}
-
-export function getAuthToken(): string | null {
-  return accessToken;
-}
 
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
-
-api.interceptors.request.use((config) => {
-  if (accessToken) {
-    config.headers = config.headers ?? {};
-    config.headers.Authorization = `Bearer ${accessToken}`;
-  }
-  return config;
-});
 
 api.interceptors.response.use(
   (res) => res,

@@ -106,7 +106,6 @@ CREATE TABLE events (
     external_id VARCHAR(100),
     external_source ENUM(
         'TMDB',
-        'TICKETMASTER',
         'OTHER'
     ),
 
@@ -365,7 +364,11 @@ CREATE TABLE reservation_items (
 
 
 -- assentos de uma reserva (só faz sentido pra SEATED)
--- UNIQUE(event_seat_id) impede duas reservas segurando o mesmo assento
+-- quem impede vender o mesmo assento duas vezes AO MESMO TEMPO e' o UPDATE atomico
+-- em event_seats.status (WHERE status='AVAILABLE'), nao uma constraint aqui.
+-- Um mesmo event_seat_id pode aparecer em varias linhas ao longo do tempo (hold
+-- expirado, reserva cancelada e o assento reservado de novo depois) - por isso
+-- nao tem UNIQUE em event_seat_id, so' indice pra consulta.
 
 CREATE TABLE reservation_seats (
     id CHAR(36) NOT NULL,
@@ -379,7 +382,7 @@ CREATE TABLE reservation_seats (
 
     PRIMARY KEY (id),
 
-    UNIQUE KEY uk_reservation_event_seat (
+    INDEX idx_reservation_seats_event_seat (
         event_seat_id
     ),
 

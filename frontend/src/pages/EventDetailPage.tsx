@@ -120,7 +120,7 @@ export function EventDetailPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-6">
         <h2 className="mb-4 text-xl font-semibold text-slate-800">Ingressos</h2>
 
         {isSeated ? (
@@ -129,6 +129,14 @@ export function EventDetailPage() {
             {seatsQuery.isError && <ErrorAlert message="Erro ao carregar assentos." />}
             {seatsQuery.data && (
               <SeatMap seats={seatsQuery.data} selected={new Set(selectedSeats.keys())} onToggle={toggleSeat} />
+            )}
+            {selectedSeats.size > 0 && (
+              <p className="mt-3 text-sm text-slate-600">
+                <span className="font-medium text-slate-800">Assentos selecionados:</span>{" "}
+                {Array.from(selectedSeats.values())
+                  .map((s) => s.label)
+                  .join(", ")}
+              </p>
             )}
           </>
         ) : (

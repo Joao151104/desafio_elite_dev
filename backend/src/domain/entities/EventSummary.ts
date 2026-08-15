@@ -1,4 +1,4 @@
-export type EventSource = "INTERNAL" | "TICKETMASTER" | "TMDB";
+export type EventSource = "INTERNAL";
 
 export interface EventSummaryVenue {
   name: string;
@@ -11,7 +11,6 @@ export interface EventSummary {
   title: string;
   description?: string;
   posterUrl?: string;
-  externalUrl?: string;
   startsAt: Date;
   endsAt?: Date;
   status?: string;

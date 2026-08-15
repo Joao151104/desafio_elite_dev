@@ -24,15 +24,25 @@ function resolveRole(roles: string[]): UserRole {
   return order.find((role) => roles.includes(role)) ?? "CUSTOMER";
 }
 
-export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
+function extractToken(req: Request): string | undefined {
+  const cookieToken = req.cookies?.access_token;
+  if (cookieToken) return cookieToken;
+
   const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) {
+  if (header?.startsWith("Bearer ")) return header.slice("Bearer ".length);
+
+  return undefined;
+}
+
+export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const token = extractToken(req);
+  if (!token) {
     res.status(401).json({ error: "Token ausente" });
     return;
   }
 
   try {
-    const payload = await verifyKeycloakToken(header.slice("Bearer ".length));
+    const payload = await verifyKeycloakToken(token);
     const roles = payload.realm_access?.roles ?? [];
     const email = payload.email ?? `${payload.sub}@unknown.local`;
     const name = payload.name ?? email;

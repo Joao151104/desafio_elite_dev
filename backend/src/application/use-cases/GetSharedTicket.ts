@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { PrismaClient } from "@prisma/client";
+import QRCode from "qrcode";
 import { HttpError } from "../../interfaces/http/errors";
 
 export class GetSharedTicket {
@@ -27,6 +28,8 @@ export class GetSharedTicket {
 
     const { ticket } = share;
 
+    // O link de compartilhamento existe justamente pra quem recebeu o ingresso poder
+    // usá-lo na portaria — por isso o QR/código também aparece aqui, não só em "Meus ingressos".
     return {
       event: {
         title: ticket.event.title,
@@ -36,6 +39,8 @@ export class GetSharedTicket {
       status: ticket.status,
       ticketType: ticket.ticketType.name,
       seat: ticket.eventSeat ? ticket.eventSeat.seat.label : null,
+      code: ticket.code,
+      qrDataUrl: await QRCode.toDataURL(ticket.code),
     };
   }
 }

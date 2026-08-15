@@ -42,9 +42,19 @@ export class PayReservation {
 
       const outcome = decideOutcome(input);
 
+      // Payment.reservationId é único (uma reserva tem no máximo um registro de pagamento),
+      // mas o cliente pode tentar pagar mais de uma vez (ex.: recusou e tentou de novo) —
+      // por isso cada tentativa faz upsert no mesmo registro em vez de criar um novo.
       if (outcome === "decline") {
-        const payment = await tx.payment.create({
-          data: {
+        const payment = await tx.payment.upsert({
+          where: { reservationId: current.id },
+          update: {
+            status: "DECLINED",
+            amount: current.totalAmount,
+            provider: "FAKE",
+            transactionId: randomUUID(),
+          },
+          create: {
             id: randomUUID(),
             reservationId: current.id,
             status: "DECLINED",
@@ -56,8 +66,15 @@ export class PayReservation {
         return { payment, reservation: current, tickets: [] as { qrDataUrl: string }[] };
       }
 
-      const payment = await tx.payment.create({
-        data: {
+      const payment = await tx.payment.upsert({
+        where: { reservationId: current.id },
+        update: {
+          status: "APPROVED",
+          amount: current.totalAmount,
+          provider: "FAKE",
+          transactionId: randomUUID(),
+        },
+        create: {
           id: randomUUID(),
           reservationId: current.id,
           status: "APPROVED",

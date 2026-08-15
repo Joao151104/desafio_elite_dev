@@ -12,10 +12,12 @@ export async function shareTicket(id: string): Promise<{ url: string; token: str
 }
 
 export interface SharedTicketInfo {
-  event?: { title: string; startsAt: string; [key: string]: unknown };
-  ticketType?: { name: string; [key: string]: unknown };
+  event?: { title: string; startsAt: string; venue?: { name: string; address?: string } | null };
+  ticketType?: string;
+  seat?: string | null;
   status?: string;
-  [key: string]: unknown;
+  code?: string;
+  qrDataUrl?: string;
 }
 
 export async function fetchSharedTicket(token: string): Promise<SharedTicketInfo> {

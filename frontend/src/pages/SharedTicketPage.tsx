@@ -1,8 +1,8 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSharedTicket } from "../features/tickets/api";
+import { TicketCardDisplay } from "../features/tickets/TicketCardDisplay";
 import { Spinner, ErrorAlert } from "../components/Feedback";
-import { formatDateTime } from "../lib/format";
 
 export function SharedTicketPage() {
   const { token } = useParams<{ token: string }>();
@@ -24,20 +24,16 @@ export function SharedTicketPage() {
       {query.isError && <ErrorAlert message="Este link de ingresso não é válido ou expirou." />}
 
       {query.data && (
-        <div className="w-full rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-slate-800">{query.data.event?.title ?? "Ingresso"}</h1>
-          {query.data.event?.startsAt && (
-            <p className="mt-1 text-slate-500">{formatDateTime(query.data.event.startsAt)}</p>
-          )}
-          {query.data.ticketType?.name && (
-            <p className="mt-2 text-slate-600">{query.data.ticketType.name}</p>
-          )}
-          {query.data.status && (
-            <p className="mt-4 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-              Status: {query.data.status}
-            </p>
-          )}
-        </div>
+        <TicketCardDisplay
+          title={query.data.event?.title ?? "Ingresso"}
+          startsAt={query.data.event?.startsAt}
+          venueName={query.data.event?.venue?.name}
+          ticketType={query.data.ticketType}
+          seat={query.data.seat}
+          status={query.data.status}
+          qrDataUrl={query.data.qrDataUrl}
+          code={query.data.code}
+        />
       )}
     </div>
   );

@@ -13,6 +13,7 @@ export interface ValidateCheckInResult {
   ticket?: {
     id: string;
     status: string;
+    eventTitle: string;
     ticketTypeName: string;
     seatLabel: string | null;
   };
@@ -41,7 +42,7 @@ export class ValidateCheckIn {
 
       const ticket = await tx.ticket.findUnique({
         where: { id: ticketId },
-        include: { ticketType: true, eventSeat: { include: { seat: true } } },
+        include: { ticketType: true, eventSeat: { include: { seat: true } }, event: true },
       });
 
       let result: CheckInResult;
@@ -85,6 +86,7 @@ export class ValidateCheckIn {
         ticket: {
           id: ticket.id,
           status: result === "VALID" ? "USED" : ticket.status,
+          eventTitle: ticket.event.title,
           ticketTypeName: ticket.ticketType.name,
           seatLabel: ticket.eventSeat?.seat.label ?? null,
         },

@@ -1,60 +1,29 @@
-const KEYCLOAK_URL = import.meta.env.VITE_KEYCLOAK_URL;
-const KEYCLOAK_REALM = import.meta.env.VITE_KEYCLOAK_REALM;
-const KEYCLOAK_CLIENT_ID = import.meta.env.VITE_KEYCLOAK_CLIENT_ID;
+import { api, apiErrorMessage } from "./lib/api";
 
-const tokenEndpoint = `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`;
-
-export interface TokenSet {
-  accessToken: string;
-  refreshToken: string;
-}
-
-export interface TokenPayload {
+export interface AuthUser {
   sub: string;
   email?: string;
-  preferred_username?: string;
-  realm_access?: { roles: string[] };
+  username?: string;
+  roles: string[];
 }
 
-async function requestToken(body: URLSearchParams): Promise<TokenSet> {
-  const res = await fetch(tokenEndpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.error_description ?? "Usuário ou senha inválidos");
+async function requestSession(url: string, data?: unknown): Promise<AuthUser> {
+  try {
+    const res = await api.post<{ user: AuthUser }>(url, data);
+    return res.data.user;
+  } catch (err) {
+    throw new Error(apiErrorMessage(err, "Usuário ou senha inválidos"));
   }
-
-  const data = await res.json();
-  return { accessToken: data.access_token, refreshToken: data.refresh_token };
 }
 
-export function login(username: string, password: string): Promise<TokenSet> {
-  return requestToken(
-    new URLSearchParams({
-      grant_type: "password",
-      client_id: KEYCLOAK_CLIENT_ID,
-      username,
-      password,
-    }),
-  );
+export function login(email: string, password: string): Promise<AuthUser> {
+  return requestSession("/auth/login", { email, password });
 }
 
-export function refresh(refreshToken: string): Promise<TokenSet> {
-  return requestToken(
-    new URLSearchParams({
-      grant_type: "refresh_token",
-      client_id: KEYCLOAK_CLIENT_ID,
-      refresh_token: refreshToken,
-    }),
-  );
+export function refresh(): Promise<AuthUser> {
+  return requestSession("/auth/refresh");
 }
 
-export function decodeToken(token: string): TokenPayload {
-  const payload = token.split(".")[1];
-  const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-  return JSON.parse(json);
+export async function logout(): Promise<void> {
+  await api.post("/auth/logout");
 }

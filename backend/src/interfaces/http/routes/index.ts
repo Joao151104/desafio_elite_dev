@@ -1,9 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../../../infrastructure/prisma/client";
 import { PrismaEventRepository } from "../../../infrastructure/repositories/PrismaEventRepository";
-import { TicketmasterProvider } from "../../../infrastructure/providers/TicketmasterProvider";
+import { CachedEventRepository } from "../../../infrastructure/repositories/CachedEventRepository";
 import { TMDbCatalog } from "../../../infrastructure/providers/TMDbCatalog";
-import { CachedEventProvider } from "../../../infrastructure/providers/CachedEventProvider";
 import { redis } from "../../../infrastructure/redis/client";
 import { ListEvents } from "../../../application/use-cases/ListEvents";
 import { SearchMovies } from "../../../application/use-cases/SearchMovies";
@@ -20,8 +19,10 @@ import { ListMyTickets } from "../../../application/use-cases/ListMyTickets";
 import { ShareTicket } from "../../../application/use-cases/ShareTicket";
 import { GetSharedTicket } from "../../../application/use-cases/GetSharedTicket";
 import { ValidateCheckIn } from "../../../application/use-cases/ValidateCheckIn";
+import { LookupCheckIn } from "../../../application/use-cases/LookupCheckIn";
 import { GetPublicEvent } from "../../../application/use-cases/GetPublicEvent";
 import { GetEventSeatMap } from "../../../application/use-cases/GetEventSeatMap";
+import { AuthController } from "../controllers/AuthController";
 import { EventController } from "../controllers/EventController";
 import { HealthController } from "../controllers/HealthController";
 import { OrganizerEventController } from "../controllers/OrganizerEventController";
@@ -35,12 +36,10 @@ import { asyncHandler } from "../asyncHandler";
 export function buildRouter(): Router {
   const router = Router();
 
-  const eventRepository = new PrismaEventRepository(prisma);
-  // Só a Ticketmaster entra na descoberta pública (eventos vendidos de fato lá fora).
+  const eventRepository = new CachedEventRepository(new PrismaEventRepository(prisma), redis);
   // O TMDb é usado apenas pelo organizador para importar dados de filme ao criar uma
   // sessão de cinema — o ingresso sempre é vendido por esta plataforma (ver /organizer/movies/search).
-  const providers = [new CachedEventProvider(new TicketmasterProvider(), redis)];
-  const listEvents = new ListEvents(eventRepository, providers);
+  const listEvents = new ListEvents(eventRepository);
   const searchMovies = new SearchMovies(new TMDbCatalog());
   const movieCatalogController = new MovieCatalogController(searchMovies);
   const eventController = new EventController(listEvents, new GetPublicEvent(prisma), new GetEventSeatMap(prisma));
@@ -48,9 +47,9 @@ export function buildRouter(): Router {
 
   const organizerEventController = new OrganizerEventController(
     new CreateEvent(prisma),
-    new UpdateEvent(prisma),
-    new PublishEvent(prisma),
-    new CancelEvent(prisma),
+    new UpdateEvent(prisma, redis),
+    new PublishEvent(prisma, redis),
+    new CancelEvent(prisma, redis),
     new ListMyEvents(prisma),
     new GetEventById(prisma)
   );
@@ -67,7 +66,44 @@ export function buildRouter(): Router {
     new GetSharedTicket(prisma)
   );
 
-  const checkInController = new CheckInController(new ValidateCheckIn(prisma));
+  const checkInController = new CheckInController(new ValidateCheckIn(prisma), new LookupCheckIn(prisma));
+
+  const authController = new AuthController();
+
+  /**
+   * @openapi
+   * /auth/login:
+   *   post:
+   *     summary: Autentica no Keycloak e define os tokens em cookies httpOnly
+   *     tags: [Auth]
+   *     responses:
+   *       200: { description: Login efetuado, retorna dados do usuário }
+   *       401: { description: Credenciais inválidas }
+   */
+  router.post("/auth/login", asyncHandler(authController.login));
+
+  /**
+   * @openapi
+   * /auth/refresh:
+   *   post:
+   *     summary: Renova a sessão a partir do refresh token guardado em cookie httpOnly
+   *     tags: [Auth]
+   *     responses:
+   *       200: { description: Sessão renovada, retorna dados do usuário }
+   *       401: { description: Sessão ausente ou expirada }
+   */
+  router.post("/auth/refresh", asyncHandler(authController.refresh));
+
+  /**
+   * @openapi
+   * /auth/logout:
+   *   post:
+   *     summary: Encerra a sessão, limpando os cookies de autenticação
+   *     tags: [Auth]
+   *     responses:
+   *       204: { description: Sessão encerrada }
+   */
+  router.post("/auth/logout", asyncHandler(authController.logout));
 
   /**
    * @openapi
@@ -93,7 +129,7 @@ export function buildRouter(): Router {
    * @openapi
    * /events:
    *   get:
-   *     summary: Lista/busca eventos publicados, combinando eventos internos com resultados ao vivo da Ticketmaster
+   *     summary: Lista/busca eventos internos publicados
    *     description: >
    *       Sem 'keyword', lista todos os eventos internos publicados. Com 'keyword', busca por
    *       título/descrição usando o índice FULLTEXT do MySQL (sem table scan), ordenado por
@@ -387,9 +423,22 @@ export function buildRouter(): Router {
 
   /**
    * @openapi
+   * /checkin/lookup:
+   *   post:
+   *     summary: Consulta o que aconteceria ao validar um código, sem marcar o ingresso como usado
+   *     description: Usado pela portaria para mostrar as informações do ingresso antes de confirmar a entrada.
+   *     tags: [CheckIn]
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: Resultado da consulta (VALID, ALREADY_USED, INVALID, WRONG_EVENT) }
+   */
+  router.post("/checkin/lookup", authenticate, requireRole("GATE"), asyncHandler(checkInController.lookup));
+
+  /**
+   * @openapi
    * /checkin/validate:
    *   post:
-   *     summary: Valida o código de um ingresso na portaria e realiza o check-in
+   *     summary: Confirma a entrada (marca o ingresso como usado e grava o check-in)
    *     tags: [CheckIn]
    *     security: [{ bearerAuth: [] }]
    *     responses:
