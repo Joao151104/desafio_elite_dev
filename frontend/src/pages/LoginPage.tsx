@@ -4,13 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ErrorAlert } from "../components/Feedback";
 
-const TEST_ACCOUNTS = [
-  { role: "Organizador", email: "organizer@example.com" },
-  { role: "Cliente", email: "customer1@example.com" },
-  { role: "Cliente", email: "customer2@example.com" },
-  { role: "Portaria", email: "gate@example.com" },
-];
-
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -75,18 +68,6 @@ export function LoginPage() {
           {loading ? "Entrando..." : "Entrar"}
         </button>
       </form>
-
-      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">
-        <p className="mb-2 font-semibold text-slate-600">Contas de teste (senha: changeme123)</p>
-        <ul className="flex flex-col gap-1">
-          {TEST_ACCOUNTS.map((acc) => (
-            <li key={acc.email} className="flex justify-between">
-              <span>{acc.role}</span>
-              <code className="text-indigo-600">{acc.email}</code>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

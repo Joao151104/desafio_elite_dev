@@ -20,7 +20,7 @@ export function EventsListPage() {
       debouncedKeyword ? searchEvents(debouncedKeyword) : fetchEvents({ city: city || undefined }),
   });
 
-  const events = data ?? [];
+  const events = Array.isArray(data) ? data : [];
   const filtered =
     debouncedKeyword && city
       ? events.filter((e) => e.venue?.address?.toLowerCase().includes(city.toLowerCase()) || e.venue?.name?.toLowerCase().includes(city.toLowerCase()))
