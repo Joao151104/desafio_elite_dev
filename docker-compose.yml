@@ -68,7 +68,8 @@ services:
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/event-platform/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/event-platform/protocol/openid-connect/token
       KEYCLOAK_CLIENT_ID: event-platform-frontend
-      FRONTEND_URL: ${APP_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:5173
+      # A partir daqui tudo passa pelo Caddy (mesma origem), então basta o domínio público, sem porta.
+      FRONTEND_URL: https://${PUBLIC_DOMAIN}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_IMAGE_BASE_URL: ${TMDB_IMAGE_BASE_URL:-https://image.tmdb.org/t/p/w500}
@@ -76,14 +77,11 @@ services:
       REDIS_URL: redis://redis:6379
       EVENT_CACHE_TTL_SECONDS: ${EVENT_CACHE_TTL_SECONDS:-60}
       TICKET_SECRET: ${TICKET_SECRET:-dev-ticket-secret-change-me}
-      TLS_CERT_PATH: /certs/dev-cert.pem
-      TLS_KEY_PATH: /certs/dev-key.pem
     ports:
       - "3000:3000"
     volumes:
       - ./backend/src:/app/src
       - ./backend/prisma:/app/prisma
-      - ./certs:/certs:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -97,17 +95,35 @@ services:
     container_name: event_platform_frontend
     restart: unless-stopped
     environment:
-      VITE_API_URL: ${APP_SCHEME:-http}://${PUBLIC_HOST:-127.0.0.1}:3000
-      TLS_CERT_PATH: /certs/dev-cert.pem
-      TLS_KEY_PATH: /certs/dev-key.pem
+      # Relativo: o browser chama /api no mesmo domínio/porta 443 do Caddy, que repassa pro backend.
+      VITE_API_URL: /api
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
     ports:
       - "5173:5173"
     volumes:
       - ./frontend/src:/app/src
-      - ./certs:/certs:ro
     depends_on:
       - backend
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: event_platform_caddy
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
 
 volumes:
   mysql_data:
   redis_data:
+  caddy_data:
+  caddy_config:

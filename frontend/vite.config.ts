@@ -10,11 +10,16 @@ const https =
     ? { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) }
     : undefined
 
+const publicDomain = process.env.PUBLIC_DOMAIN
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
     https,
+    // Requisições chegam via Caddy com o Host do domínio público, não localhost:5173.
+    allowedHosts: publicDomain ? [publicDomain] : undefined,
+    hmr: publicDomain ? { host: publicDomain, clientPort: 443 } : undefined,
   },
 })
