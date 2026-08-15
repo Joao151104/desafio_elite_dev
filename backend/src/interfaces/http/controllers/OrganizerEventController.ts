@@ -5,6 +5,8 @@ import { PublishEvent } from "../../../application/use-cases/PublishEvent";
 import { CancelEvent } from "../../../application/use-cases/CancelEvent";
 import { ListMyEvents } from "../../../application/use-cases/ListMyEvents";
 import { GetEventById } from "../../../application/use-cases/GetEventById";
+import { GetEventSalesStats } from "../../../application/use-cases/GetEventSalesStats";
+import { GetOrganizerDashboard } from "../../../application/use-cases/GetOrganizerDashboard";
 
 export class OrganizerEventController {
   constructor(
@@ -13,7 +15,9 @@ export class OrganizerEventController {
     private readonly publishEvent: PublishEvent,
     private readonly cancelEvent: CancelEvent,
     private readonly listMyEvents: ListMyEvents,
-    private readonly getEventById: GetEventById
+    private readonly getEventById: GetEventById,
+    private readonly getEventSalesStats: GetEventSalesStats,
+    private readonly getOrganizerDashboard: GetOrganizerDashboard
   ) {}
 
   create = async (req: Request, res: Response): Promise<void> => {
@@ -44,5 +48,15 @@ export class OrganizerEventController {
   cancel = async (req: Request, res: Response): Promise<void> => {
     const event = await this.cancelEvent.execute(req.params.id, req.user!.id);
     res.json(event);
+  };
+
+  stats = async (req: Request, res: Response): Promise<void> => {
+    const stats = await this.getEventSalesStats.execute(req.params.id, req.user!.id);
+    res.json(stats);
+  };
+
+  dashboard = async (req: Request, res: Response): Promise<void> => {
+    const dashboard = await this.getOrganizerDashboard.execute(req.user!.id);
+    res.json(dashboard);
   };
 }

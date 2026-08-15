@@ -11,6 +11,9 @@ import { SharedTicketPage } from "./pages/SharedTicketPage";
 import { GatePage } from "./pages/GatePage";
 import { OrganizerEventsPage } from "./pages/OrganizerEventsPage";
 import { CreateEventPage } from "./pages/CreateEventPage";
+import { EditEventPage } from "./pages/EditEventPage";
+import { OrganizerDashboardPage } from "./pages/OrganizerDashboardPage";
+import { EventStatsPage } from "./pages/EventStatsPage";
 import { AccessDeniedPage } from "./pages/AccessDeniedPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -68,6 +71,30 @@ function App() {
             element={
               <RequireRole role="ORGANIZER">
                 <CreateEventPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/organizer/events/:id/edit"
+            element={
+              <RequireRole role="ORGANIZER">
+                <EditEventPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/organizer/dashboard"
+            element={
+              <RequireRole role="ORGANIZER">
+                <OrganizerDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/organizer/events/:id/stats"
+            element={
+              <RequireRole role="ORGANIZER">
+                <EventStatsPage />
               </RequireRole>
             }
           />

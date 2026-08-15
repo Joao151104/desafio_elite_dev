@@ -12,6 +12,8 @@ import { PublishEvent } from "../../../application/use-cases/PublishEvent";
 import { CancelEvent } from "../../../application/use-cases/CancelEvent";
 import { ListMyEvents } from "../../../application/use-cases/ListMyEvents";
 import { GetEventById } from "../../../application/use-cases/GetEventById";
+import { GetEventSalesStats } from "../../../application/use-cases/GetEventSalesStats";
+import { GetOrganizerDashboard } from "../../../application/use-cases/GetOrganizerDashboard";
 import { CreateReservation } from "../../../application/use-cases/CreateReservation";
 import { GetReservation } from "../../../application/use-cases/GetReservation";
 import { PayReservation } from "../../../application/use-cases/PayReservation";
@@ -51,7 +53,9 @@ export function buildRouter(): Router {
     new PublishEvent(prisma, redis),
     new CancelEvent(prisma, redis),
     new ListMyEvents(prisma),
-    new GetEventById(prisma)
+    new GetEventById(prisma),
+    new GetEventSalesStats(prisma),
+    new GetOrganizerDashboard(prisma)
   );
 
   const reservationController = new ReservationController(
@@ -261,6 +265,18 @@ export function buildRouter(): Router {
 
   /**
    * @openapi
+   * /organizer/dashboard:
+   *   get:
+   *     summary: Resumo de vendas/faturamento de todos os eventos do organizador autenticado
+   *     tags: [Organizer]
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: Totais gerais e resumo por evento }
+   */
+  router.get("/organizer/dashboard", authenticate, requireRole("ORGANIZER"), asyncHandler(organizerEventController.dashboard));
+
+  /**
+   * @openapi
    * /organizer/events/{id}:
    *   get:
    *     summary: Detalha um evento
@@ -322,6 +338,23 @@ export function buildRouter(): Router {
    *       200: { description: Evento cancelado }
    */
   router.post("/organizer/events/:id/cancel", authenticate, requireRole("ORGANIZER"), asyncHandler(organizerEventController.cancel));
+
+  /**
+   * @openapi
+   * /organizer/events/{id}/stats:
+   *   get:
+   *     summary: Estatísticas de vendas/faturamento de um evento do organizador autenticado
+   *     tags: [Organizer]
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema: { type: string }
+   *     responses:
+   *       200: { description: Ingressos vendidos, faturamento, ocupação e funil de reservas }
+   */
+  router.get("/organizer/events/:id/stats", authenticate, requireRole("ORGANIZER"), asyncHandler(organizerEventController.stats));
 
   /**
    * @openapi

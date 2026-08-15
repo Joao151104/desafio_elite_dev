@@ -29,10 +29,10 @@ export function CreateEventPage() {
   // SEATED fields
   const [venueName, setVenueName] = useState("");
   const [venueAddress, setVenueAddress] = useState("");
-  const [venueCapacity, setVenueCapacity] = useState("");
   const [rows, setRows] = useState("5");
   const [seatsPerRow, setSeatsPerRow] = useState("10");
   const [seatPrice, setSeatPrice] = useState("");
+  const totalSeats = (Number(rows) || 0) * (Number(seatsPerRow) || 0);
   const [selectedMovie, setSelectedMovie] = useState<MovieSummary | null>(null);
 
   const [formError, setFormError] = useState("");
@@ -99,18 +99,18 @@ export function CreateEventPage() {
       return;
     }
 
-    if (!venueName || !venueCapacity || !rows || !seatsPerRow || !seatPrice) {
+    if (!venueName || !rows || !seatsPerRow || !seatPrice) {
       setFormError("Preencha todos os campos do local e da grade de assentos.");
       return;
     }
 
     mutation.mutate({
       ...base,
-      ticketTypes: [{ name: "Ingresso", price: Number(seatPrice), capacity: Number(venueCapacity) }],
+      ticketTypes: [{ name: "Ingresso", price: Number(seatPrice), capacity: totalSeats }],
       venue: {
         name: venueName,
         address: venueAddress || undefined,
-        capacity: Number(venueCapacity),
+        capacity: totalSeats,
       },
       seatGrid: { rows: Number(rows), seatsPerRow: Number(seatsPerRow) },
       externalSource: selectedMovie ? "TMDB" : undefined,
@@ -273,29 +273,17 @@ export function CreateEventPage() {
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm font-medium text-slate-600">
-                Capacidade total
-                <input
-                  type="number"
-                  min="1"
-                  value={venueCapacity}
-                  onChange={(e) => setVenueCapacity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-600">
-                Preço do ingresso
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={seatPrice}
-                  onChange={(e) => setSeatPrice(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </label>
-            </div>
+            <label className="text-sm font-medium text-slate-600">
+              Preço do ingresso
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={seatPrice}
+                onChange={(e) => setSeatPrice(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-sm font-medium text-slate-600">
                 Fileiras
@@ -318,6 +306,9 @@ export function CreateEventPage() {
                 />
               </label>
             </div>
+            <p className="text-sm text-slate-500">
+              Total de assentos: <span className="font-medium text-slate-700">{totalSeats}</span>
+            </p>
           </div>
         )}
 

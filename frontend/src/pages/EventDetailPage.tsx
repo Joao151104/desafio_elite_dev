@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { fetchEventDetail, fetchEventSeats } from "../features/events/api";
@@ -9,6 +9,24 @@ import { formatCurrency, formatDateTime } from "../lib/format";
 import { apiErrorMessage } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import type { Seat } from "../lib/types";
+
+function selectionStorageKey(eventId: string) {
+  return `pending-selection:${eventId}`;
+}
+
+interface StoredSelection {
+  seatIds?: string[];
+  quantities?: Record<string, number>;
+}
+
+function readStoredSelection(eventId: string): StoredSelection | null {
+  try {
+    const raw = sessionStorage.getItem(selectionStorageKey(eventId));
+    return raw ? (JSON.parse(raw) as StoredSelection) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +50,34 @@ export function EventDetailPage() {
   const [selectedSeats, setSelectedSeats] = useState<Map<string, Seat>>(new Map());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [reserveError, setReserveError] = useState("");
+
+  // Após redirecionar pro login (usuário não autenticado tentando reservar), restaura a
+  // seleção guardada assim que os dados do evento voltarem, validando contra o que ainda
+  // está disponível (assento pode ter sido vendido/travado nesse meio-tempo).
+  useEffect(() => {
+    if (!id || !user) return;
+    const stored = readStoredSelection(id);
+    if (!stored) return;
+    sessionStorage.removeItem(selectionStorageKey(id));
+
+    if (isSeated && stored.seatIds && seatsQuery.data) {
+      const byId = new Map(seatsQuery.data.map((s) => [s.eventSeatId, s]));
+      const restored = new Map<string, Seat>();
+      for (const seatId of stored.seatIds) {
+        const seat = byId.get(seatId);
+        if (seat && seat.status === "AVAILABLE") restored.set(seatId, seat);
+      }
+      if (restored.size > 0) setSelectedSeats(restored);
+    } else if (!isSeated && stored.quantities && eventQuery.data) {
+      const byId = new Map(eventQuery.data.ticketTypes.map((tt) => [tt.id, tt]));
+      const restored: Record<string, number> = {};
+      for (const [ticketTypeId, qty] of Object.entries(stored.quantities)) {
+        const tt = byId.get(ticketTypeId);
+        if (tt) restored[ticketTypeId] = Math.min(qty, tt.availableQuantity);
+      }
+      if (Object.keys(restored).length > 0) setQuantities(restored);
+    }
+  }, [id, user, isSeated, seatsQuery.data, eventQuery.data]);
 
   const reserveMutation = useMutation({
     mutationFn: async () => {
@@ -79,6 +125,12 @@ export function EventDetailPage() {
   function handleReserve() {
     setReserveError("");
     if (!user) {
+      if (id) {
+        const stored: StoredSelection = isSeated
+          ? { seatIds: Array.from(selectedSeats.keys()) }
+          : { quantities };
+        sessionStorage.setItem(selectionStorageKey(id), JSON.stringify(stored));
+      }
       navigate("/login", { state: { from: `/events/${id}` } });
       return;
     }

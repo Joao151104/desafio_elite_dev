@@ -74,6 +74,18 @@ export function OrganizerEventsPage() {
                 </p>
               </div>
               <div className="flex gap-2">
+                <Link
+                  to={`/organizer/events/${ev.id}/stats`}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Ver vendas
+                </Link>
+                <Link
+                  to={`/organizer/events/${ev.id}/edit`}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Editar
+                </Link>
                 {ev.status === "DRAFT" && (
                   <button
                     type="button"

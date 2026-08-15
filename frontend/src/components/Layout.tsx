@@ -33,6 +33,7 @@ export function Layout() {
               {hasRole("CUSTOMER") && <NavItem to="/my-tickets">Meus Ingressos</NavItem>}
               {hasRole("ORGANIZER") && (
                 <>
+                  <NavItem to="/organizer/dashboard">Dashboard</NavItem>
                   <NavItem to="/organizer/events">Meus Eventos</NavItem>
                   <NavItem to="/organizer/events/new">Criar Evento</NavItem>
                 </>
@@ -68,6 +69,7 @@ export function Layout() {
           {hasRole("CUSTOMER") && <NavItem to="/my-tickets">Meus Ingressos</NavItem>}
           {hasRole("ORGANIZER") && (
             <>
+              <NavItem to="/organizer/dashboard">Dashboard</NavItem>
               <NavItem to="/organizer/events">Meus Eventos</NavItem>
               <NavItem to="/organizer/events/new">Criar</NavItem>
             </>
