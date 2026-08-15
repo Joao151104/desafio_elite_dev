@@ -71,6 +71,11 @@ export function CreateEventPage() {
       return;
     }
 
+    if (endsAt && new Date(endsAt) <= new Date(startsAt)) {
+      setFormError("Data de término deve ser posterior à data de início.");
+      return;
+    }
+
     const base = {
       type,
       title,

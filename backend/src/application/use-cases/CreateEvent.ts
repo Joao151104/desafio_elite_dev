@@ -34,6 +34,9 @@ export class CreateEvent {
     if (!input.title?.trim()) throw new HttpError(400, "Título é obrigatório");
     if (!input.startsAt) throw new HttpError(400, "Data de início é obrigatória");
     if (!input.ticketTypes?.length) throw new HttpError(400, "Ao menos um tipo de ingresso é obrigatório");
+    if (input.endsAt && new Date(input.endsAt) <= new Date(input.startsAt)) {
+      throw new HttpError(400, "Data de término deve ser posterior à data de início");
+    }
 
     if (input.type === "SEATED") {
       return this.createSeatedEvent(input);
