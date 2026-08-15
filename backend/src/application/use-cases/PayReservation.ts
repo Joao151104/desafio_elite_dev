@@ -15,7 +15,7 @@ export interface PayReservationInput {
   simulate?: "approve" | "decline";
 }
 
-function decideOutcome(input: PayReservationInput): "approve" | "decline" {
+export function decideOutcome(input: PayReservationInput): "approve" | "decline" {
   if (input.simulate) return input.simulate;
   if (input.cardNumber?.endsWith("0000")) return "decline";
   return "approve";
