@@ -1,6 +1,6 @@
 # Plataforma de Ingressos
 
-Deploy: https://ec2-3-142-150-55.us-east-2.compute.amazonaws.com
+Deploy:https://ec2-18-188-82-116.us-east-2.compute.amazonaws.com
 
 > **Aviso de certificado ao acessar pelo link acima:** o HTTPS ali usa um certificado autoassinado (não emitido por uma autoridade confiável), então o navegador vai mostrar um aviso de "conexão não é privada"/"site inseguro" na primeira visita. Isso acontece porque o domínio da AWS (`*.amazonaws.com`) não pode receber certificado do Let's Encrypt — é bloqueado por política deles — e a EC2 não tem um domínio próprio configurado. Pra acessar: clique em "Avançado" (ou "Detalhes") → "Ir para o site mesmo assim" / "Visitar este site". É seguro nesse caso — é o mesmo servidor, só não tem certificado de terceiro confiável validando o domínio.
 
@@ -20,7 +20,7 @@ Deploy: https://ec2-3-142-150-55.us-east-2.compute.amazonaws.com
 
 ## Como rodar
 
-Pré-requisito: Docker + Docker Compose. Nada mais precisa estar instalado.
+Pré-requisito: Docker + Docker Compose.
 
 1. Copie o `.env` e gere o certificado autoassinado (usado pelo nginx na porta 443):
    ```bash

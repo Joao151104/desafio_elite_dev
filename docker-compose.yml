@@ -35,7 +35,7 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:25.0
+    image: quay.io/keycloak/keycloak:latest
     container_name: event_platform_keycloak
     restart: unless-stopped
     command: start-dev --import-realm
